@@ -1,0 +1,29 @@
+{
+  "name": "campus-study-buddy",
+  "version": "1.0.0",
+  "description": "Tanvir Ahmed",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs",
+    "test": "tests"
+  },
+  "scripts": {
+  "test": "jest --verbose",
+  "test:browser-performance": "node tests/browser-performance-server.js"
+},
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mahmudt562-debug/campus-study-buddy.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/mahmudt562-debug/campus-study-buddy/issues"
+  },
+  "homepage": "https://github.com/mahmudt562-debug/campus-study-buddy#readme",
+  "devDependencies": {
+    "jest": "^30.5.2"
+  }
+}

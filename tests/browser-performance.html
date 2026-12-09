@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Campus Study Buddy Browser Performance Test</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 800px;
+      margin: 30px auto;
+      padding: 15px;
+    }
+    button {
+      padding: 10px 14px;
+      margin-right: 8px;
+    }
+    pre {
+      background: #f3f4f6;
+      border: 1px solid #d1d5db;
+      padding: 15px;
+      white-space: pre-wrap;
+    }
+    .pass { color: #15803d; }
+    .fail { color: #b91c1c; }
+    iframe {
+      width: 100%;
+      height: 220px;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+  <h1>NFR-1 / AC-D5 Browser Performance Test</h1>
+  <p>Loads 100 saved assignments, measures Upcoming Deadlines rendering, and verifies AC-D5 after completion.</p>
+  <button id="runTest" type="button">Run 100-assignment test</button>
+  <button id="copyResult" type="button">Copy result</button>
+  <pre id="result" aria-live="polite">Not run</pre>
+  <iframe id="appFrame" title="Campus Study Buddy test frame"></iframe>
+
+  <script>
+    const coursesKey = "campusStudyBuddy.courses";
+    const assignmentsKey = "campusStudyBuddy.assignments";
+    const runButton = document.getElementById("runTest");
+    const copyButton = document.getElementById("copyResult");
+    const resultElement = document.getElementById("result");
+    const appFrame = document.getElementById("appFrame");
+
+    function waitForDeadlineCount(frameWindow, expectedCount, timeoutMs) {
+      return new Promise((resolve, reject) => {
+        const started = performance.now();
+
+        function check() {
+          const list = frameWindow.document.getElementById("deadlineList");
+          const count = list
+            ? list.querySelectorAll(".deadline-item").length
+            : 0;
+
+          if (count === expectedCount) {
+            resolve(count);
+          } else if (performance.now() - started > timeoutMs) {
+            reject(new Error(`Expected ${expectedCount} deadlines; found ${count}`));
+          } else {
+            frameWindow.requestAnimationFrame(check);
+          }
+        }
+
+        check();
+      });
+    }
+
+    async function runTest() {
+      runButton.disabled = true;
+      resultElement.className = "";
+      resultElement.textContent = "Running...";
+
+      const originalCourses = localStorage.getItem(coursesKey);
+      const originalAssignments = localStorage.getItem(assignmentsKey);
+
+      try {
+        const assignments = Array.from({ length: 100 }, (_, index) => ({
+          id: index + 1,
+          title: `Performance Assignment ${index + 1}`,
+          course: "BY163",
+          dueDate: `2026-${String(11 + (index % 2)).padStart(2, "0")}-${String(1 + (index % 28)).padStart(2, "0")}`,
+          completed: false
+        }));
+
+        localStorage.setItem(coursesKey, JSON.stringify(["BY163"]));
+        localStorage.setItem(assignmentsKey, JSON.stringify(assignments));
+
+        const loadStarted = performance.now();
+        appFrame.src = "/index.html";
+
+        await new Promise((resolve, reject) => {
+          appFrame.onload = resolve;
+          appFrame.onerror = () => reject(new Error("The application frame failed to load."));
+        });
+
+        await waitForDeadlineCount(appFrame.contentWindow, 100, 3000);
+        const elapsedMs = performance.now() - loadStarted;
+
+        const completeButton = appFrame.contentWindow.document
+          .querySelector("#deadlineList .deadline-item button");
+        completeButton.click();
+
+        await waitForDeadlineCount(appFrame.contentWindow, 99, 3000);
+
+        const storedAssignments = JSON.parse(localStorage.getItem(assignmentsKey));
+        const storedCount = storedAssignments.length;
+        const completedCount = storedAssignments.filter(assignment => assignment.completed).length;
+
+        appFrame.src = "/index.html";
+        await new Promise((resolve, reject) => {
+          appFrame.onload = resolve;
+          appFrame.onerror = () => reject(new Error("The application frame failed to reload."));
+        });
+        await waitForDeadlineCount(appFrame.contentWindow, 99, 3000);
+
+        const reloadedAssignments = JSON.parse(localStorage.getItem(assignmentsKey));
+        const acD5Pass =
+          reloadedAssignments.length === 100 &&
+          reloadedAssignments.filter(assignment => assignment.completed).length === 1;
+
+        const result = {
+          nfr1: {
+            thresholdMs: 3000,
+            elapsedMs: Number(elapsedMs.toFixed(3)),
+            pass: elapsedMs < 3000
+          },
+          acD5: {
+            storedAssignments: storedCount,
+            completedAssignments: completedCount,
+            upcomingAfterReload: 99,
+            pass: acD5Pass
+          }
+        };
+
+        resultElement.className =
+          result.nfr1.pass && result.acD5.pass ? "pass" : "fail";
+        resultElement.textContent = JSON.stringify(result, null, 2);
+      } finally {
+        if (originalCourses === null) {
+          localStorage.removeItem(coursesKey);
+        } else {
+          localStorage.setItem(coursesKey, originalCourses);
+        }
+
+        if (originalAssignments === null) {
+          localStorage.removeItem(assignmentsKey);
+        } else {
+          localStorage.setItem(assignmentsKey, originalAssignments);
+        }
+
+        runButton.disabled = false;
+      }
+    }
+
+    runButton.addEventListener("click", runTest);
+    copyButton.addEventListener("click", async () => {
+      await navigator.clipboard.writeText(resultElement.textContent);
+      copyButton.textContent = "Copied";
+      setTimeout(() => {
+        copyButton.textContent = "Copy result";
+      }, 1500);
+    });
+  </script>
+</body>
+</html>

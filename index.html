@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Campus Study Buddy</title>
+  <style>
+    :root {
+      font-family: "Segoe UI", Arial, sans-serif;
+      color: #172033;
+      background: #f3f6fb;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      --accent: #2457d6;
+      --accent-dark: #1944b1;
+      --border: #dce3ee;
+      --muted: #596579;
+      --surface: #ffffff;
+      --danger: #a32132;
+      --success: #176b43;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      max-width: 1050px;
+      margin: 0 auto;
+      padding: 40px 24px 64px;
+      line-height: 1.5;
+    }
+
+    .page-header {
+      margin-bottom: 28px;
+    }
+
+    .eyebrow {
+      margin: 0 0 6px;
+      color: var(--accent);
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+    }
+
+    h1, h2, p {
+      margin-top: 0;
+    }
+
+    h1 {
+      margin-bottom: 8px;
+      font-size: clamp(2rem, 5vw, 2.7rem);
+      letter-spacing: -0.04em;
+      line-height: 1.15;
+    }
+
+    .page-intro {
+      max-width: 620px;
+      margin-bottom: 0;
+      color: var(--muted);
+      font-size: 1.05rem;
+    }
+
+    .page-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    section {
+      min-width: 0;
+      padding: 24px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--surface);
+      box-shadow: 0 5px 18px rgba(27, 45, 80, 0.045);
+    }
+
+    section h2 {
+      margin-bottom: 6px;
+      font-size: 1.2rem;
+      letter-spacing: -0.015em;
+    }
+
+    .section-help {
+      margin-bottom: 18px;
+      color: var(--muted);
+      font-size: 0.93rem;
+    }
+
+    .instructions {
+      grid-column: 1 / -1;
+      padding: 20px 24px;
+      border-color: #d5e0f7;
+      background: #edf3ff;
+    }
+
+    .instructions h2 {
+      margin-bottom: 12px;
+    }
+
+    .instruction-steps {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      counter-reset: steps;
+    }
+
+    .instruction-steps li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      color: #34425c;
+      counter-increment: steps;
+    }
+
+    .instruction-steps li::before {
+      display: grid;
+      width: 25px;
+      height: 25px;
+      flex: 0 0 25px;
+      place-items: center;
+      border-radius: 50%;
+      background: #d8e5ff;
+      color: #1b4bb8;
+      content: counter(steps);
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    label {
+      display: block;
+      margin: 14px 0 6px;
+      color: #34425c;
+      font-size: 0.9rem;
+      font-weight: 650;
+    }
+
+    input, select {
+      display: block;
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 12px;
+      border: 1px solid #c8d1df;
+      border-radius: 8px;
+      background: white;
+      color: #172033;
+      font: inherit;
+      transition: border-color 120ms ease, box-shadow 120ms ease;
+    }
+
+    input::placeholder {
+      color: #7a8495;
+    }
+
+    input:focus, select:focus, button:focus-visible {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(36, 87, 214, 0.16);
+    }
+
+    button {
+      display: block;
+      width: 100%;
+      min-height: 44px;
+      margin-top: 18px;
+      padding: 10px 14px;
+      border: none;
+      border-radius: 8px;
+      background: var(--accent);
+      color: white;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 650;
+      transition: background-color 120ms ease, transform 120ms ease;
+    }
+
+    button:hover {
+      background: var(--accent-dark);
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    .error, .field-error {
+      color: var(--danger);
+      font-weight: 600;
+    }
+
+    .error, .success {
+      margin: 10px 0 0;
+    }
+
+    .success {
+      color: var(--success);
+      font-weight: 600;
+    }
+
+    .field-error {
+      margin: 5px 0 0;
+      font-size: 0.88rem;
+    }
+
+    .field-error:empty, .form-message:empty {
+      display: none;
+    }
+
+    .saved-assignments, .deadlines {
+      grid-column: 1 / -1;
+    }
+
+    .saved-assignments ul, .deadlines ul {
+      display: grid;
+      gap: 8px;
+      margin: 16px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .saved-assignments li {
+      padding: 10px 12px;
+      border: 1px solid #e5eaf1;
+      border-radius: 8px;
+      background: #fafbfd;
+      overflow-wrap: anywhere;
+    }
+
+    .filter-control {
+      max-width: 360px;
+    }
+
+    .deadline-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px;
+      border: 1px solid #e5eaf1;
+      border-radius: 9px;
+      background: #fafbfd;
+    }
+
+    .deadline-description {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .deadline-item button {
+      width: auto;
+      min-width: 100px;
+      min-height: 38px;
+      flex: 0 0 auto;
+      margin: 0;
+      padding: 7px 12px;
+      background: #e7f4ec;
+      color: #176b43;
+    }
+
+    .deadline-item button:hover {
+      background: #d7eddf;
+    }
+
+    .empty-state {
+      color: var(--muted);
+    }
+
+    @media (max-width: 700px) {
+      body {
+        padding: 28px 16px 40px;
+      }
+
+      .page-layout {
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+
+      section, .instructions {
+        grid-column: 1;
+        padding: 20px;
+      }
+    }
+
+    @media (max-width: 460px) {
+      .instruction-steps {
+        grid-template-columns: 1fr;
+      }
+
+      .deadline-item {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .deadline-item button {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="page-header">
+    <p class="eyebrow">Campus Study Buddy</p>
+    <h1>Your courses, clearly organized.</h1>
+    <p class="page-intro">Add courses and assignments, then keep upcoming work in view.</p>
+  </header>
+
+  <main class="page-layout">
+    <section class="instructions">
+      <h2>Get started</h2>
+      <ol class="instruction-steps">
+        <li>Add a course using its course name, such as BY163.</li>
+        <li>Add an assignment by entering its title, choosing a course, and setting a due date.</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>Add a course</h2>
+      <p class="section-help">Create a course first so you can attach assignments to it.</p>
+      <label for="courseName">Course name</label>
+      <input id="courseName" placeholder="e.g., BY163" autocomplete="off">
+      <button id="addCourse" type="button">Add course</button>
+      <p id="courseMessage" class="form-message" aria-live="polite"></p>
+    </section>
+
+    <section>
+      <h2>Add an assignment</h2>
+      <p class="section-help">Enter a title, select a course, and choose a due date.</p>
+      <label for="assignmentTitle">Assignment title</label>
+      <input id="assignmentTitle" placeholder="e.g., Biology quiz">
+      <p id="assignmentTitleError" class="field-error" aria-live="polite"></p>
+      <label for="assignmentCourse">Course</label>
+      <select id="assignmentCourse">
+        <option value="">Select a course</option>
+      </select>
+      <p id="assignmentCourseError" class="field-error" aria-live="polite"></p>
+      <label for="assignmentDate">Due date</label>
+      <input id="assignmentDate" type="date">
+      <p id="assignmentDateError" class="field-error" aria-live="polite"></p>
+      <button id="saveAssignment" type="button">Save assignment</button>
+      <p id="assignmentMessage" class="form-message" aria-live="polite"></p>
+    </section>
+
+    <section class="saved-assignments">
+      <h2>Saved assignments</h2>
+      <p class="section-help">Completed assignments stay here for your records.</p>
+      <ul id="assignmentList"></ul>
+    </section>
+
+    <section class="deadlines">
+      <h2>Upcoming deadlines</h2>
+      <p class="section-help">Incomplete assignments, ordered by due date.</p>
+      <div class="filter-control">
+        <label for="deadlineCourse">Filter by course</label>
+        <select id="deadlineCourse">
+          <option value="">All courses</option>
+        </select>
+      </div>
+      <ul id="deadlineList"></ul>
+    </section>
+  </main>
+
+  <script src="src/validators.js"></script>
+  <script src="src/deadlines.js"></script>
+  <script>
+    const {
+      validateCourseName,
+      validateAssignment
+    } = window.CampusStudyBuddyValidators;
+    const {
+      getUpcomingDeadlines,
+      filterDeadlinesByCourse
+    } = window.CampusStudyBuddyDeadlines;
+
+    const COURSES_STORAGE_KEY = "campusStudyBuddy.courses";
+    const ASSIGNMENTS_STORAGE_KEY = "campusStudyBuddy.assignments";
+
+    function loadStoredArray(key) {
+      try {
+        const value = JSON.parse(localStorage.getItem(key));
+        return Array.isArray(value) ? value : [];
+      } catch (error) {
+        return [];
+      }
+    }
+
+    function saveStoredArray(key, value) {
+      localStorage.setItem(key, JSON.stringify(value));
+    }
+
+    const courses = loadStoredArray(COURSES_STORAGE_KEY);
+    const assignments = loadStoredArray(ASSIGNMENTS_STORAGE_KEY);
+    let nextAssignmentId = assignments.reduce(
+      (highest, assignment) => Math.max(highest, assignment.id || 0),
+      0
+    ) + 1;
+
+    const courseName = document.getElementById("courseName");
+    const courseMessage = document.getElementById("courseMessage");
+    const assignmentTitle = document.getElementById("assignmentTitle");
+    const assignmentCourse = document.getElementById("assignmentCourse");
+    const assignmentDate = document.getElementById("assignmentDate");
+    const assignmentMessage = document.getElementById("assignmentMessage");
+    const assignmentList = document.getElementById("assignmentList");
+    const assignmentTitleError = document.getElementById("assignmentTitleError");
+    const assignmentCourseError = document.getElementById("assignmentCourseError");
+    const assignmentDateError = document.getElementById("assignmentDateError");
+    const deadlineCourse = document.getElementById("deadlineCourse");
+    const deadlineList = document.getElementById("deadlineList");
+
+    function clearAssignmentErrors() {
+      assignmentTitleError.textContent = "";
+      assignmentCourseError.textContent = "";
+      assignmentDateError.textContent = "";
+    }
+
+    function addCourseOption(name) {
+      if (Array.from(assignmentCourse.options).some(option => option.value === name)) {
+        return;
+      }
+
+      const assignmentOption = document.createElement("option");
+      assignmentOption.value = name;
+      assignmentOption.textContent = name;
+      assignmentCourse.appendChild(assignmentOption);
+
+      const deadlineOption = document.createElement("option");
+      deadlineOption.value = name;
+      deadlineOption.textContent = name;
+      deadlineCourse.appendChild(deadlineOption);
+    }
+
+    function renderSavedAssignments() {
+      assignmentList.replaceChildren();
+      assignments.forEach(assignment => {
+        const item = document.createElement("li");
+        item.textContent =
+          `${assignment.title} - ${assignment.course} - ${assignment.dueDate}` +
+          (assignment.completed ? " (Complete)" : "");
+        assignmentList.appendChild(item);
+      });
+    }
+
+    function renderDeadlines() {
+      deadlineList.replaceChildren();
+
+      let upcoming = getUpcomingDeadlines(assignments);
+      if (deadlineCourse.value) {
+        upcoming = filterDeadlinesByCourse(upcoming, deadlineCourse.value);
+      }
+
+      if (upcoming.length === 0) {
+        const item = document.createElement("li");
+        item.className = "empty-state";
+        item.textContent = "No upcoming deadlines.";
+        deadlineList.appendChild(item);
+        return;
+      }
+
+      upcoming.forEach(assignment => {
+        const item = document.createElement("li");
+        item.className = "deadline-item";
+
+        const description = document.createElement("span");
+        description.className = "deadline-description";
+        description.textContent =
+          `${assignment.title} - ${assignment.course} - ${assignment.dueDate}`;
+
+        const completeButton = document.createElement("button");
+        completeButton.type = "button";
+        completeButton.textContent = "Complete";
+        completeButton.addEventListener("click", () => {
+          assignment.completed = true;
+          saveStoredArray(ASSIGNMENTS_STORAGE_KEY, assignments);
+          renderSavedAssignments();
+          renderDeadlines();
+        });
+
+        item.append(description, completeButton);
+        deadlineList.appendChild(item);
+      });
+    }
+
+    courses.forEach(addCourseOption);
+    renderSavedAssignments();
+    renderDeadlines();
+
+    document.getElementById("addCourse").addEventListener("click", () => {
+      const name = courseName.value.trim();
+
+      if (!validateCourseName(name)) {
+        courseMessage.textContent = "Course name is required.";
+        courseMessage.className = "error";
+        return;
+      }
+
+      if (courses.includes(name)) {
+        courseMessage.textContent = "That course has already been added.";
+        courseMessage.className = "error";
+        return;
+      }
+
+      courses.push(name);
+      saveStoredArray(COURSES_STORAGE_KEY, courses);
+      addCourseOption(name);
+
+      courseMessage.textContent = "Course added successfully.";
+      courseMessage.className = "success";
+      courseName.value = "";
+    });
+
+    document.getElementById("saveAssignment").addEventListener("click", () => {
+      const title = assignmentTitle.value;
+      const course = assignmentCourse.value;
+      const dueDate = assignmentDate.value;
+      const result = validateAssignment(title, course, dueDate, courses);
+
+      clearAssignmentErrors();
+
+      if (!result.valid) {
+        assignmentTitleError.textContent = result.errors.title || "";
+        assignmentCourseError.textContent = result.errors.course || "";
+        assignmentDateError.textContent = result.errors.dueDate || "";
+        assignmentMessage.textContent = "Please correct the highlighted fields.";
+        assignmentMessage.className = "error";
+        return;
+      }
+
+      const cleanTitle = title.trim();
+      assignments.push({
+        id: nextAssignmentId++,
+        title: cleanTitle,
+        course,
+        dueDate,
+        completed: false
+      });
+      saveStoredArray(ASSIGNMENTS_STORAGE_KEY, assignments);
+
+      const item = document.createElement("li");
+      item.textContent = `${cleanTitle} - ${course} - ${dueDate}`;
+      assignmentList.appendChild(item);
+
+      assignmentMessage.textContent = "Assignment saved successfully.";
+      assignmentMessage.className = "success";
+
+      assignmentTitle.value = "";
+      assignmentCourse.value = "";
+      assignmentDate.value = "";
+      renderSavedAssignments();
+      renderDeadlines();
+    });
+
+    deadlineCourse.addEventListener("change", renderDeadlines);
+  </script>
+
+</body>
+</html>
